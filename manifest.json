@@ -1,0 +1,34 @@
+{
+  "name": "नेपाली शब्दखोज खेल - Nepali Word Search",
+  "short_name": "शब्दखोज",
+  "description": "बालबालिका र वयस्कका लागि नेपाली शब्दखोज (Word Search) खेल — २० वटा शब्द र सङ्केतहरूसहित।",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#c3cfe2",
+  "theme_color": "#4f46e5",
+  "lang": "ne",
+  "dir": "ltr",
+  "categories": ["games", "education", "puzzle"],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

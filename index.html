@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+    <title>नेपाली शब्दखोज खेल (Nepali Word Search)</title>
+    <meta name="description" content="बालबालिका र वयस्कका लागि नेपाली शब्दखोज खेल — २० वटा शब्द र सङ्केतहरूसहित।">
+
+    <!-- PWA: manifest + theme -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="background-color" content="#c3cfe2">
+
+    <!-- iOS / Safari PWA support -->
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="शब्दखोज">
+
+    <!-- Android / Chrome -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-light: #e0e7ff;
+            --primary-dark: #3730a3;
+            --success: #10b981;
+            --success-light: #d1fae5;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #cbd5e1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Nirmala UI', 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Mangal', 'Segoe UI', system-ui, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            overscroll-behavior: none;
+        }
+
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 15px;
+            padding-top: max(15px, env(safe-area-inset-top));
+            padding-bottom: max(15px, env(safe-area-inset-bottom));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 18px 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            max-width: 1050px;
+        }
+
+        .header h1 {
+            color: var(--primary);
+            font-size: 2.2rem;
+            font-weight: 800;
+        }
+
+        .header-btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .reset-btn {
+            background-color: var(--danger);
+            color: white;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+        }
+
+        .reset-btn:hover {
+            background-color: var(--danger-hover);
+            transform: translateY(-2px);
+        }
+
+        .hint-btn {
+            background-color: #f59e0b;
+            color: white;
+            box-shadow: 0 4px 12px rgba(245, 158, 11, 0.3);
+        }
+
+        .hint-btn:hover {
+            background-color: #d97706;
+            transform: translateY(-2px);
+        }
+
+        .sound-btn {
+            background-color: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .install-btn {
+            background-color: var(--success);
+            color: white;
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+            display: none;
+        }
+
+        .install-btn.visible {
+            display: inline-flex;
+        }
+
+        .install-btn:hover {
+            background-color: #0d9668;
+            transform: translateY(-2px);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: bold;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .stat-item {
+            background: var(--primary-light);
+            padding: 6px 18px;
+            border-radius: 30px;
+            color: var(--primary);
+            flex: 1;
+            text-align: center;
+        }
+
+        .game-container {
+            display: flex;
+            gap: 25px;
+            max-width: 1100px;
+            width: 100%;
+            align-items: flex-start;
+            justify-content: center;
+        }
+
+        .grid-container {
+            background: var(--card-bg);
+            padding: 16px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            touch-action: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .word-search-grid {
+            display: grid;
+            grid-template-columns: repeat(12, 44px);
+            grid-template-rows: repeat(12, 44px);
+            gap: 4px;
+            background: #f1f5f9;
+            padding: 10px;
+            border-radius: 16px;
+            cursor: pointer;
+        }
+
+        .grid-cell {
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            font-weight: 700;
+            transition: background-color 0.15s ease, transform 0.1s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            overflow: hidden;
+        }
+
+        .grid-cell.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .grid-cell.hint-pulse {
+            animation: pulseHint 1s infinite alternate;
+            border-color: #f59e0b !important;
+            background-color: #fef3c7 !important;
+            color: #b45309 !important;
+        }
+
+        @keyframes pulseHint {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        .selection-preview {
+            margin-top: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 4px 16px;
+            border-radius: 20px;
+            min-height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .clue-container {
+            flex: 1;
+            background: var(--card-bg);
+            padding: 22px;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+            max-height: 620px;
+            overflow-y: auto;
+            width: 100%;
+        }
+
+        .clue-container h2 {
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 3px solid var(--primary-light);
+            color: var(--primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clue-badge {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-size: 0.9rem;
+            padding: 2px 10px;
+            border-radius: 12px;
+        }
+
+        .clue-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .clue-card {
+            background: #f8fafc;
+            border: 2px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 14px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            transition: all 0.3s ease;
+        }
+
+        .clue-number {
+            background: var(--primary-light);
+            color: var(--primary-dark);
+            font-weight: 800;
+            font-size: 0.85rem;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .clue-text {
+            font-size: 0.98rem;
+            font-weight: 500;
+            flex: 1;
+            line-height: 1.4;
+        }
+
+        .clue-btn {
+            background: var(--primary-light);
+            color: var(--primary);
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s;
+            margin-left: 10px;
+            flex-shrink: 0;
+        }
+
+        .clue-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .clue-card.solved {
+            background: var(--success-light);
+            border-color: var(--success);
+        }
+
+        .clue-card.solved .clue-number {
+            background: var(--success);
+            color: white;
+        }
+
+        .clue-card.solved .clue-text {
+            color: #065f46;
+        }
+
+        .clue-card.solved .clue-btn {
+            background: var(--success);
+            color: white;
+            cursor: default;
+        }
+
+        .found-word-tag {
+            display: inline-block;
+            background: #059669;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 0.9rem;
+            margin-top: 4px;
+        }
+
+        /* Offline toast */
+        .offline-toast {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120%);
+            background: #1e293b;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+            z-index: 2000;
+            transition: transform 0.3s ease;
+        }
+
+        .offline-toast.visible {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Modal Overlay */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 28px;
+            border-radius: 24px;
+            max-width: 480px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            transform: scale(0.85);
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            color: var(--primary);
+            font-size: 1.4rem;
+            margin-bottom: 12px;
+            font-weight: 800;
+        }
+
+        .modal-body {
+            font-size: 1.2rem;
+            margin-bottom: 22px;
+            font-weight: 600;
+            line-height: 1.5;
+            color: #334155;
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 14px;
+            border-left: 5px solid var(--primary);
+        }
+
+        .modal-close-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 28px;
+            border-radius: 50px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
+            transition: all 0.2s;
+        }
+
+        .modal-close-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 960px) {
+            .game-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            .clue-container {
+                width: 100%;
+                max-height: 450px;
+            }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+            .header {
+                padding: 14px 18px;
+            }
+            .header h1 {
+                font-size: 1.6rem;
+            }
+            .word-search-grid {
+                grid-template-columns: repeat(12, 27px);
+                grid-template-rows: repeat(12, 27px);
+                gap: 2.5px;
+                padding: 6px;
+            }
+            .grid-cell {
+                font-size: 0.85rem;
+                border-radius: 5px;
+                border-width: 1px;
+            }
+            .stats-bar {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>नेपाली शब्दखोज खेल 🔍</h1>
+        <div class="header-btn-group">
+            <button class="btn reset-btn" onclick="resetGame()">🔄 नयाँ खेल</button>
+            <button class="btn hint-btn" onclick="giveHint()">💡 संकेत (Hint)</button>
+            <button class="btn sound-btn" id="audio-toggle-btn" onclick="toggleAudio()">🔊 आवाज़</button>
+            <button class="btn install-btn" id="install-btn" onclick="promptInstall()">⬇️ App राख्नुहोस्</button>
+        </div>
+        <div class="stats-bar">
+            <div class="stat-item">भेटिएका शब्द: <span id="found-count">०</span> / २०</div>
+            <div class="stat-item">समय: <span id="game-timer">००:००</span></div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <!-- Grid Wrapper -->
+        <div class="grid-container">
+            <div class="word-search-grid" id="grid"></div>
+            <div class="selection-preview" id="selection-preview">अक्षरहरू ड्र्याग गर्नुहोस्...</div>
+        </div>
+
+        <!-- Clue List -->
+        <div class="clue-container">
+            <h2>
+                <span>शब्दका सङ्केतहरू (वाक्यहरू)</span>
+                <span class="clue-badge" id="clue-badge">२० बाँकी</span>
+            </h2>
+            <div class="clue-list" id="clue-list-holder"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="clue-modal">
+        <div class="modal-content">
+            <div class="modal-title" id="modal-header-title">💡 शब्दको सङ्केत (Clue)</div>
+            <div class="modal-body" id="modal-clue-text">यहाँ सङ्केत देखिनेछ।</div>
+            <button class="modal-close-btn" id="modal-action-btn" onclick="closeClueModal()">बुझें, खोज्छु!</button>
+        </div>
+    </div>
+
+    <div class="offline-toast" id="offline-toast">📡 इन्टरनेट जडान छैन — अफलाइन मोडमा खेल्दै</div>
+
+    <script>
+        const originalWordsData = [
+            { word: "सहयोग", clue: "अप्ठ्यारो पर्दा वा समस्या उत्पन्न हुँदा एक-अर्कालाई गरिने मद्दत वा सहायता।" },
+            { word: "नागरिक", clue: "कुनै देश वा राज्यको कानुनी अधिकार प्राप्त बासिन्दा वा जनता।" },
+            { word: "सरसफाइ", clue: "रोग र फोहोरबाट बच्न वातावरण तथा शरीरलाई सफा राख्ने कार्य।" },
+            { word: "अवलोकन", clue: "कुनै स्थान, वस्तु वा घटनालाई ध्यानपूर्वक हेर्ने र अध्ययन गर्ने काम।" },
+            { word: "समस्या", clue: "समाधानका लागि सोचविचार र प्रयास गर्नुपर्ने जटिल वा अप्ठ्यारो स्थिति।" },
+            { word: "छलफल", clue: "कुनै विषयमा निष्कर्ष निकाल्न आपसमा गरिने कुराकानी वा विचार आदानप्रदान।" },
+            { word: "ज्येष्ठ", clue: "उमेर, पद वा अनुभवका आधारमा सबैभन्दा पाको वा माथिल्लो।" },
+            { word: "छिमेकी", clue: "आफ्नो घर वा छरछिमेकको नजिकै बसोबास गर्ने व्यक्ति वा परिवार।" },
+            { word: "सदस्य", clue: "कुनै संस्था, परिवार वा समूहमा आबद्ध रहेको व्यक्ति।" },
+            { word: "हेरचाह", clue: "साना बालबालिका, बिरामी वा वृद्धवृद्धालाई गरिने स्याहारसुसार र हेरविचार।" },
+            { word: "सहभागी", clue: "कुनै कार्यक्रम, खेलकुद वा प्रतियोगितामा भाग लिने व्यक्ति।" },
+            { word: "अभिभावक", clue: "बालबालिकाको लालनपालन, संरक्षण र मार्गदर्शन गर्ने आमाबाबु वा संरक्षक।" },
+            { word: "आफन्त", clue: "नातागोता, हाडनाता वा नजिकको सम्बन्ध भएको मानिस।" },
+            { word: "बालअधिकार", clue: "बालबालिकाको सर्वाङ्गीण विकास, संरक्षण र शिक्षाका लागि तय गरिएका मौलिक हक।" },
+            { word: "भावना", clue: "मनभित्र उब्जिने माया, दया, खुसी वा दुःखरूपी अनुभूति।" },
+            { word: "समाजसेवी", clue: "समाजको भलाइ र उन्नतिमा निःस्वार्थ रूपमा समर्पित रहने व्यक्ति।" },
+            { word: "उद्धार", clue: "विपद्, दुर्घटना वा खतरामा परेका व्यक्तिलाई सुरक्षा प्रदान गरी बचाउने काम।" },
+            { word: "प्रचार", clue: "कुनै सूचना, विचार वा वस्तुलाई सर्वसाधारणसम्म फैलाउने वा विज्ञापन गर्ने कार्य।" },
+            { word: "वृक्षारोपण", clue: "वातावरण सन्तुलन र हरियालीका लागि नयाँ बोटबिरुवा रोप्ने कार्य।" },
+            { word: "सम्मान", clue: "अरूप्रति प्रकट गरिने आदर, कदर र उच्च प्रतिष्ठाको भाव।" }
+        ];
+
+        const wordColors = [
+            "#3b82f6", "#ec4899", "#f97316", "#eab308", "#a855f7", 
+            "#10b981", "#06b6d4", "#f43f5e", "#84cc16", "#6366f1",
+            "#0284c7", "#d97706", "#059669", "#7c3aed", "#db2777",
+            "#2563eb", "#ca8a04", "#0d9488", "#9333ea", "#e11d48"
+        ];
+
+        const gridSize = 12;
+        let wordsData = [];
+        let gridMatrix = [];
+        let solvedWordsCount = 0;
+        let secondsElapsed = 0;
+        let timerInterval = null;
+        let isAudioMuted = false;
+
+        let isDragging = false;
+        let dragStartCell = null;
+        let currentDragCells = [];
+
+        // Speech Engine
+        const VocalRewardEngine = {
+            voiceInstance: null,
+            init() {
+                const loadVoices = () => {
+                    const allVoices = window.speechSynthesis.getVoices();
+                    this.voiceInstance = allVoices.find(v => v.lang.startsWith('ne')) || 
+                                         allVoices.find(v => v.lang.startsWith('hi')) || 
+                                         allVoices[0];
+                };
+                loadVoices();
+                if (window.speechSynthesis.onvoiceschanged !== undefined) {
+                    window.speechSynthesis.onvoiceschanged = loadVoices;
+                }
+            },
+            speak(phraseText) {
+                if (isAudioMuted) return;
+                if ('speechSynthesis' in window) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        const utterance = new SpeechSynthesisUtterance(phraseText);
+                        if (this.voiceInstance) utterance.voice = this.voiceInstance;
+                        utterance.rate = 0.9;
+                        window.speechSynthesis.speak(utterance);
+                    } catch (e) { console.log(e); }
+                }
+            }
+        };
+
+        VocalRewardEngine.init();
+
+        function toggleAudio() {
+            isAudioMuted = !isAudioMuted;
+            const btn = document.getElementById('audio-toggle-btn');
+            btn.innerText = isAudioMuted ? '🔇 आवाज बन्द' : '🔊 आवाज';
+        }
+
+        function toNepaliNumber(num) {
+            const nepaliDigits = ['०', '१', '२', '३', '४', '५', '६', '७', '८', '९'];
+            return num.toString().split('').map(digit => nepaliDigits[parseInt(digit)] || digit).join('');
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const mins = Math.floor(secondsElapsed / 60).toString().padStart(2, '0');
+                const secs = (secondsElapsed % 60).toString().padStart(2, '0');
+                document.getElementById('game-timer').innerText = `${toNepaliNumber(mins)}:${toNepaliNumber(secs)}`;
+            }, 1000);
+        }
+
+        // Accurately splits Devanagari text into graphemes/syllables
+        function parseWordToSyllables(text) {
+            if (typeof Intl !== 'undefined' && Intl.Segmenter) {
+                const segmenter = new Intl.Segmenter('ne', { granularity: 'grapheme' });
+                return Array.from(segmenter.segment(text)).map(s => s.segment);
+            }
+            return text.match(/[\u0900-\u097F][\u0900-\u094F\u0962-\u0963\u0971]*|./g) || text.split('');
+        }
+
+        function constructGrid() {
+            gridMatrix = Array(gridSize).fill(null).map(() => Array(gridSize).fill(''));
+            wordsData = JSON.parse(JSON.stringify(originalWordsData));
+
+            // Placement directions: Horizontal, Vertical, Diagonal Down-Right, Diagonal Up-Right
+            const directions = [
+                { r: 0, c: 1 },   // Horizontal L to R
+                { r: 1, c: 0 },   // Vertical Top to Bottom
+                { r: 1, c: 1 },   // Diagonal Down-Right
+                { r: -1, c: 1 }   // Diagonal Up-Right
+            ];
+
+            wordsData.forEach((item) => {
+                const wordSyllables = parseWordToSyllables(item.word);
+                let embeddedSuccessfully = false;
+                let attempts = 0;
+
+                while (!embeddedSuccessfully && attempts < 800) {
+                    const dir = directions[Math.floor(Math.random() * directions.length)];
+                    const startRow = Math.floor(Math.random() * gridSize);
+                    const startCol = Math.floor(Math.random() * gridSize);
+
+                    const endRow = startRow + dir.r * (wordSyllables.length - 1);
+                    const endCol = startCol + dir.c * (wordSyllables.length - 1);
+
+                    if (endRow >= 0 && endRow < gridSize && endCol >= 0 && endCol < gridSize) {
+                        let spaceAvailable = true;
+                        for (let k = 0; k < wordSyllables.length; k++) {
+                            const currentCellContent = gridMatrix[startRow + dir.r * k][startCol + dir.c * k];
+                            if (currentCellContent !== '' && currentCellContent !== wordSyllables[k]) {
+                                spaceAvailable = false;
+                                break;
+                            }
+                        }
+
+                        if (spaceAvailable) {
+                            item.coordinates = [];
+                            for (let k = 0; k < wordSyllables.length; k++) {
+                                const targetRow = startRow + dir.r * k;
+                                const targetCol = startCol + dir.c * k;
+                                gridMatrix[targetRow][targetCol] = wordSyllables[k];
+                                item.coordinates.push({ r: targetRow, c: targetCol });
+                            }
+                            embeddedSuccessfully = true;
+                        }
+                    }
+                    attempts++;
+                }
+            });
+
+            // Fill empty cells with common Devanagari filler syllables
+            const fillerSyllables = [
+                'क', 'ख', 'ग', 'च', 'छ', 'ज', 'त', 'थ', 'द', 'न', 'प', 'फ', 'ब', 'भ', 'म', 'य', 'र', 'ल', 'व', 'स', 'ह',
+                'का', 'कि', 'की', 'कु', 'के', 'को', 'गा', 'ता', 'ति', 'ते', 'दा', 'दि', 'ना', 'नि', 'पा', 'पि', 'मा', 'मि', 'रा', 'रि', 'सा', 'सि'
+            ];
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    if (gridMatrix[r][c] === '') {
+                        gridMatrix[r][c] = fillerSyllables[Math.floor(Math.random() * fillerSyllables.length)];
+                    }
+                }
+            }
+        }
+
+        function renderGridUI() {
+            const gridView = document.getElementById('grid');
+            gridView.innerHTML = '';
+            for (let r = 0; r < gridSize; r++) {
+                for (let c = 0; c < gridSize; c++) {
+                    const cellNode = document.createElement('div');
+                    cellNode.className = 'grid-cell';
+                    cellNode.innerText = gridMatrix[r][c];
+                    cellNode.dataset.row = r;
+                    cellNode.dataset.col = c;
+                    gridView.appendChild(cellNode);
+                }
+            }
+            setupDragAndDropListeners();
+        }
+
+        function setupDragAndDropListeners() {
+            const gridView = document.getElementById('grid');
+
+            const getCellFromEvent = (e) => {
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                const element = document.elementFromPoint(clientX, clientY);
+                if (element && element.classList.contains('grid-cell')) {
+                    return {
+                        r: parseInt(element.dataset.row),
+                        c: parseInt(element.dataset.col),
+                        elem: element
+                    };
+                }
+                return null;
+            };
+
+            const startDrag = (e) => {
+                const cell = getCellFromEvent(e);
+                if (cell) {
+                    isDragging = true;
+                    dragStartCell = cell;
+                    currentDragCells = [cell];
+                    highlightCurrentDrag();
+                }
+            };
+
+            const moveDrag = (e) => {
+                if (!isDragging || !dragStartCell) return;
+                const cell = getCellFromEvent(e);
+                if (!cell) return;
+
+                let diffR = cell.r - dragStartCell.r;
+                let diffC = cell.c - dragStartCell.c;
+
+                let stepR = diffR === 0 ? 0 : diffR / Math.abs(diffR);
+                let stepC = diffC === 0 ? 0 : diffC / Math.abs(diffC);
+
+                // Allow straight line selections: Horizontal, Vertical, Diagonal
+                if (diffR === 0 || diffC === 0 || Math.abs(diffR) === Math.abs(diffC)) {
+                    const newDragCells = [];
+                    let steps = Math.max(Math.abs(diffR), Math.abs(diffC));
+                    
+                    for (let i = 0; i <= steps; i++) {
+                        let currR = dragStartCell.r + (stepR * i);
+                        let currC = dragStartCell.c + (stepC * i);
+                        let elem = document.querySelector(`[data-row='${currR}'][data-col='${currC}']`);
+                        newDragCells.push({ r: currR, c: currC, elem: elem });
+                    }
+                    currentDragCells = newDragCells;
+                    highlightCurrentDrag();
+                }
+            };
+
+            const endDrag = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                evaluateSelectedPath();
+                clearDragHighlights();
+            };
+
+            gridView.addEventListener('mousedown', startDrag);
+            window.addEventListener('mousemove', moveDrag);
+            window.addEventListener('mouseup', endDrag);
+
+            gridView.addEventListener('touchstart', startDrag, { passive: false });
+            window.addEventListener('touchmove', moveDrag, { passive: false });
+            window.addEventListener('touchend', endDrag);
+        }
+
+        function highlightCurrentDrag() {
+            clearDragHighlights();
+            let selectedText = '';
+            currentDragCells.forEach(cell => {
+                if (cell.elem) {
+                    if (!cell.elem.hasAttribute('data-solved-color')) {
+                        cell.elem.classList.add('selected');
+                    }
+                    selectedText += gridMatrix[cell.r][cell.c];
+                }
+            });
+            document.getElementById('selection-preview').innerText = selectedText || 'अक्षरहरू ड्र्याग गर्नुहोस्...';
+        }
+
+        function clearDragHighlights() {
+            document.querySelectorAll('.grid-cell').forEach(cell => cell.classList.remove('selected'));
+        }
+
+        function evaluateSelectedPath() {
+            if (currentDragCells.length === 0) return;
+
+            wordsData.forEach((item, idx) => {
+                if (item.isSolved) return;
+
+                if (item.coordinates.length === currentDragCells.length) {
+                    let matchForward = true;
+
+                    for (let i = 0; i < item.coordinates.length; i++) {
+                        let fwdDrag = currentDragCells[i];
+                        let target = item.coordinates[i];
+
+                        if (fwdDrag.r !== target.r || fwdDrag.c !== target.c) {
+                            matchForward = false;
+                            break;
+                        }
+                    }
+
+                    if (matchForward) {
+                        item.isSolved = true;
+                        const assignedColor = wordColors[solvedWordsCount % wordColors.length];
+                        
+                        item.coordinates.forEach(coord => {
+                            const cellNode = document.querySelector(`[data-row='${coord.r}'][data-col='${coord.c}']`);
+                            cellNode.style.backgroundColor = assignedColor;
+                            cellNode.style.color = 'white';
+                            cellNode.style.borderColor = assignedColor;
+                            cellNode.setAttribute('data-solved-color', assignedColor);
+                        });
+
+                        solvedWordsCount++;
+                        document.getElementById('found-count').innerText = toNepaliNumber(solvedWordsCount);
+                        document.getElementById('clue-badge').innerText = `${toNepaliNumber(wordsData.length - solvedWordsCount)} बाँकी`;
+
+                        // Update Clue Card UI
+                        const clueCard = document.getElementById(`clue-card-${idx}`);
+                        clueCard.classList.add('solved');
+                        const clueTextNode = clueCard.querySelector('.clue-text');
+                        clueTextNode.innerHTML = `${item.clue} <br><span class="found-word-tag">✅ पत्ता लाग्यो: ${item.word}</span>`;
+
+                        clueCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                        const rewards = ['स्याबास', 'धेरै राम्रो', 'उत्कृष्ट', 'गज्जब'];
+                        VocalRewardEngine.speak(`${rewards[Math.floor(Math.random() * rewards.length)]}! तपाईंले ${item.word} पत्ता लगाउनुभयो।`);
+
+                        if (solvedWordsCount === wordsData.length) {
+                            clearInterval(timerInterval);
+                            setTimeout(() => {
+                                openVictoryModal();
+                                VocalRewardEngine.speak("सर्वोत्कृष्ट! बधाई छ, तपाईंले सबै २० वटा शब्दहरू सफलतापूर्वक पत्ता लगाउनुभयो!");
+                                triggerCelebrationConfetti();
+                            }, 600);
+                        }
+                    }
+                }
+            });
+
+            document.getElementById('selection-preview').innerText = 'अक्षरहरू ड्र्याग गर्नुहोस्...';
+        }
+
+        function renderCluesUI() {
+            const listHolder = document.getElementById('clue-list-holder');
+            listHolder.innerHTML = '';
+            wordsData.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'clue-card';
+                card.id = `clue-card-${index}`;
+
+                const numSpan = document.createElement('span');
+                numSpan.className = 'clue-number';
+                numSpan.innerText = toNepaliNumber(index + 1);
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'clue-text';
+                textSpan.innerText = item.clue;
+
+                const actionBtn = document.createElement('button');
+                actionBtn.className = 'clue-btn';
+                actionBtn.innerText = '?';
+                actionBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if(!item.isSolved) openClueModal(item.clue, item.word);
+                    else openClueModal(item.clue, item.word, true);
+                };
+
+                card.appendChild(numSpan);
+                card.appendChild(textSpan);
+                card.appendChild(actionBtn);
+                listHolder.appendChild(card);
+            });
+        }
+
+        function giveHint() {
+            const unfound = wordsData.filter(p => !p.isSolved);
+            if (unfound.length === 0) return;
+
+            const target = unfound[Math.floor(Math.random() * unfound.length)];
+            const firstCoord = target.coordinates[0];
+
+            const cellNode = document.querySelector(`[data-row='${firstCoord.r}'][data-col='${firstCoord.c}']`);
+            if (cellNode) {
+                cellNode.classList.add('hint-pulse');
+                setTimeout(() => cellNode.classList.remove('hint-pulse'), 2500);
+            }
+
+            const targetIdx = wordsData.findIndex(w => w.word === target.word);
+            const clueCard = document.getElementById(`clue-card-${targetIdx}`);
+            if (clueCard) {
+                clueCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                clueCard.style.borderColor = '#f59e0b';
+                setTimeout(() => clueCard.style.borderColor = 'var(--border)', 2500);
+            }
+        }
+
+        /* Self-contained confetti effect (no external library / no network needed) */
+        const ConfettiEngine = {
+            canvas: null,
+            ctx: null,
+            particles: [],
+            running: false,
+            colors: ["#3b82f6", "#ec4899", "#f97316", "#eab308", "#a855f7", "#10b981", "#f43f5e", "#6366f1"],
+
+            ensureCanvas() {
+                if (this.canvas) return;
+                this.canvas = document.createElement('canvas');
+                this.canvas.id = 'confetti-canvas';
+                this.canvas.style.position = 'fixed';
+                this.canvas.style.top = '0';
+                this.canvas.style.left = '0';
+                this.canvas.style.width = '100%';
+                this.canvas.style.height = '100%';
+                this.canvas.style.pointerEvents = 'none';
+                this.canvas.style.zIndex = '1500';
+                document.body.appendChild(this.canvas);
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            },
+
+            resize() {
+                if (!this.canvas) return;
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            },
+
+            spawnBurst(fromSide) {
+                const originX = fromSide === 'left' ? 0 : this.canvas.width;
+                const dirSign = fromSide === 'left' ? 1 : -1;
+                for (let i = 0; i < 12; i++) {
+                    const angle = (fromSide === 'left' ? -30 : 210) + (Math.random() * 60 - 30);
+                    const rad = (angle * Math.PI) / 180;
+                    const speed = 6 + Math.random() * 7;
+                    this.particles.push({
+                        x: originX,
+                        y: this.canvas.height * (0.3 + Math.random() * 0.3),
+                        vx: Math.cos(rad) * speed * dirSign * -1,
+                        vy: -Math.sin(rad) * speed,
+                        gravity: 0.28,
+                        size: 6 + Math.random() * 6,
+                        color: this.colors[Math.floor(Math.random() * this.colors.length)],
+                        rotation: Math.random() * 360,
+                        rotationSpeed: (Math.random() - 0.5) * 14,
+                        life: 0,
+                        maxLife: 90 + Math.random() * 40
+                    });
+                }
+            },
+
+            tick() {
+                if (!this.ctx) return;
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.particles = this.particles.filter(p => p.life < p.maxLife);
+                this.particles.forEach(p => {
+                    p.vy += p.gravity;
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.rotation += p.rotationSpeed;
+                    p.life++;
+                    const opacity = Math.max(0, 1 - p.life / p.maxLife);
+                    this.ctx.save();
+                    this.ctx.translate(p.x, p.y);
+                    this.ctx.rotate((p.rotation * Math.PI) / 180);
+                    this.ctx.globalAlpha = opacity;
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                    this.ctx.restore();
+                });
+
+                if (this.particles.length > 0 || this.running) {
+                    requestAnimationFrame(() => this.tick());
+                } else if (this.ctx) {
+                    this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                }
+            },
+
+            start(durationMs) {
+                this.ensureCanvas();
+                this.running = true;
+                const endTime = Date.now() + durationMs;
+                const spawner = () => {
+                    this.spawnBurst('left');
+                    this.spawnBurst('right');
+                    if (Date.now() < endTime) {
+                        setTimeout(spawner, 200);
+                    } else {
+                        this.running = false;
+                    }
+                };
+                spawner();
+                this.tick();
+            }
+        };
+
+        function triggerCelebrationConfetti() {
+            try {
+                ConfettiEngine.start(4000);
+            } catch (e) { console.log(e); }
+        }
+
+        function openClueModal(clueMessage, targetWord, isSolved = false) {
+            document.getElementById('modal-header-title').innerText = isSolved ? '🎉 पत्ता लागिसकेको शब्द' : '💡 शब्दको सङ्केत (Clue)';
+            document.getElementById('modal-clue-text').innerHTML = isSolved ? `${clueMessage}<br><span class="found-word-tag">शब्द: ${targetWord}</span>` : clueMessage;
+            document.getElementById('clue-modal').classList.add('active');
+        }
+
+        function openVictoryModal() {
+            const mins = Math.floor(secondsElapsed / 60);
+            const secs = secondsElapsed % 60;
+            const timeStr = `${toNepaliNumber(mins.toString().padStart(2, '0'))}:${toNepaliNumber(secs.toString().padStart(2, '0'))}`;
+
+            document.getElementById('modal-header-title').innerText = '🏆 बधाई छ! विजय प्राप्त भयो! 🎉';
+            document.getElementById('modal-clue-text').innerHTML = `तपाईंले सबै <b>२०</b> वटा शब्दहरू कुल <b>${timeStr}</b> समयमा सफलतापूर्वक पत्ता लगाउनुभयो।`;
+            document.getElementById('clue-modal').classList.add('active');
+        }
+
+        function closeClueModal() {
+            document.getElementById('clue-modal').classList.remove('active');
+        }
+
+        function resetGame() {
+            clearInterval(timerInterval);
+            solvedWordsCount = 0;
+            secondsElapsed = 0;
+            isDragging = false;
+            document.getElementById('found-count').innerText = '०';
+            document.getElementById('game-timer').innerText = '००:००';
+            document.getElementById('clue-badge').innerText = '२० बाँकी';
+            initGame();
+        }
+
+        function initGame() {
+            constructGrid();
+            renderGridUI();
+            renderCluesUI();
+            startTimer();
+        }
+
+        window.onload = initGame;
+
+        /* =========================================================
+           PWA: service worker registration, install prompt & offline
+           ========================================================= */
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('service-worker.js').catch((err) => {
+                    console.log('Service worker registration failed:', err);
+                });
+            });
+        }
+
+        let deferredInstallPrompt = null;
+        const installBtn = document.getElementById('install-btn');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            installBtn.classList.add('visible');
+        });
+
+        function promptInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(() => {
+                deferredInstallPrompt = null;
+                installBtn.classList.remove('visible');
+            });
+        }
+
+        window.addEventListener('appinstalled', () => {
+            installBtn.classList.remove('visible');
+        });
+
+        // Offline / online toast
+        const offlineToast = document.getElementById('offline-toast');
+        function updateOnlineStatus() {
+            if (!navigator.onLine) {
+                offlineToast.classList.add('visible');
+            } else {
+                offlineToast.classList.remove('visible');
+            }
+        }
+        window.addEventListener('online', updateOnlineStatus);
+        window.addEventListener('offline', updateOnlineStatus);
+        updateOnlineStatus();
+    </script>
+</body>
+</html>
